@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowState — Find Your Zone</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --card: #151e30;
+    --accent1: #5ee7df;
+    --accent2: #b490f5;
+    --accent3: #f7c59f;
+    --text: #e8eaf0;
+    --muted: #7a849a;
+    --border: rgba(94,231,223,0.15);
+  }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+font-family: ‘DM Sans’, sans-serif;
+background: var(–bg);
+color: var(–text);
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* — Background canvas — */
+.bg-canvas {
+position: fixed;
+inset: 0;
+z-index: 0;
+pointer-events: none;
+}
+.orb {
+position: absolute;
+border-radius: 50%;
+filter: blur(120px);
+opacity: 0.18;
+}
+.orb1 { width: 600px; height: 600px; background: var(–accent1); top: -200px; left: -100px; animation: drift1 18s ease-in-out infinite alternate; }
+.orb2 { width: 500px; height: 500px; background: var(–accent2); bottom: -150px; right: -100px; animation: drift2 22s ease-in-out infinite alternate; }
+.orb3 { width: 300px; height: 300px; background: var(–accent3); top: 50%; left: 50%; transform: translate(-50%,-50%); animation: drift3 14s ease-in-out infinite alternate; }
+
+@keyframes drift1 { from { transform: translate(0,0); } to { transform: translate(60px, 80px); } }
+@keyframes drift2 { from { transform: translate(0,0); } to { transform: translate(-60px, -60px); } }
+@keyframes drift3 { from { transform: translate(-50%,-50%) scale(1); } to { transform: translate(-50%,-50%) scale(1.3); } }
+
+/* — Layout — */
+.container {
+position: relative;
+z-index: 1;
+max-width: 780px;
+margin: 0 auto;
+padding: 0 24px 80px;
+}
+
+/* — Header / Hero — */
+header {
+text-align: center;
+padding: 72px 0 56px;
+animation: fadeUp 0.9s ease both;
+}
+.eyebrow {
+font-size: 11px;
+letter-spacing: 0.3em;
+text-transform: uppercase;
+color: var(–accent1);
+margin-bottom: 20px;
+font-weight: 500;
+}
+h1 {
+font-family: ‘Playfair Display’, serif;
+font-size: clamp(2.8rem, 7vw, 4.4rem);
+line-height: 1.1;
+margin-bottom: 20px;
+background: linear-gradient(135deg, var(–accent1) 0%, var(–accent2) 60%, var(–accent3) 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+background-clip: text;
+}
+.hero-sub {
+font-size: 1.05rem;
+color: var(–muted);
+max-width: 520px;
+margin: 0 auto 40px;
+line-height: 1.7;
+font-weight: 300;
+}
+
+/* — Intro card — */
+.intro-card {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 20px;
+padding: 36px 40px;
+margin-bottom: 40px;
+animation: fadeUp 0.9s 0.15s ease both;
+}
+.intro-card h2 {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.5rem;
+margin-bottom: 14px;
+color: var(–accent3);
+}
+.intro-card p {
+color: var(–muted);
+line-height: 1.75;
+font-size: 0.95rem;
+}
+.pillars {
+display: flex;
+gap: 12px;
+flex-wrap: wrap;
+margin-top: 20px;
+}
+.pill {
+background: rgba(94,231,223,0.08);
+border: 1px solid rgba(94,231,223,0.2);
+color: var(–accent1);
+font-size: 0.8rem;
+padding: 6px 14px;
+border-radius: 100px;
+letter-spacing: 0.04em;
+}
+
+/* — Quiz — */
+#quiz-section { animation: fadeUp 0.9s 0.25s ease both; }
+
+.progress-bar-wrap {
+background: var(–surface);
+border-radius: 100px;
+height: 4px;
+margin-bottom: 32px;
+overflow: hidden;
+}
+.progress-bar-fill {
+height: 100%;
+background: linear-gradient(90deg, var(–accent1), var(–accent2));
+border-radius: 100px;
+transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+width: 0%;
+}
+
+.question-card {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 20px;
+padding: 36px 40px;
+margin-bottom: 16px;
+display: none;
+animation: fadeUp 0.45s ease both;
+}
+.question-card.active { display: block; }
+
+.q-number {
+font-size: 11px;
+letter-spacing: 0.25em;
+text-transform: uppercase;
+color: var(–accent2);
+margin-bottom: 14px;
+font-weight: 500;
+}
+.q-text {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.3rem;
+line-height: 1.45;
+margin-bottom: 28px;
+}
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option-label {
+display: flex;
+align-items: center;
+gap: 14px;
+padding: 14px 18px;
+border-radius: 12px;
+border: 1px solid var(–border);
+cursor: pointer;
+transition: all 0.2s ease;
+font-size: 0.92rem;
+color: var(–muted);
+position: relative;
+overflow: hidden;
+}
+.option-label::before {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: linear-gradient(90deg, rgba(94,231,223,0.06), transparent);
+opacity: 0;
+transition: opacity 0.2s;
+}
+.option-label:hover { border-color: rgba(94,231,223,0.4); color: var(–text); }
+.option-label:hover::before { opacity: 1; }
+.option-label input { display: none; }
+.option-label.selected {
+border-color: var(–accent1);
+color: var(–text);
+background: rgba(94,231,223,0.07);
+}
+.option-label.selected::before { opacity: 1; }
+.radio-dot {
+width: 18px; height: 18px;
+border-radius: 50%;
+border: 2px solid var(–muted);
+flex-shrink: 0;
+display: flex; align-items: center; justify-content: center;
+transition: all 0.2s;
+}
+.option-label.selected .radio-dot {
+border-color: var(–accent1);
+background: var(–accent1);
+}
+.option-label.selected .radio-dot::after {
+content: ‘’;
+width: 6px; height: 6px;
+background: var(–bg);
+border-radius: 50%;
+}
+
+/* — Nav buttons — */
+.quiz-nav {
+display: flex;
+gap: 12px;
+margin-top: 28px;
+justify-content: flex-end;
+}
+.btn {
+padding: 13px 28px;
+border-radius: 100px;
+font-family: ‘DM Sans’, sans-serif;
+font-size: 0.9rem;
+font-weight: 500;
+cursor: pointer;
+border: none;
+transition: all 0.2s ease;
+letter-spacing: 0.02em;
+}
+.btn-ghost {
+background: transparent;
+border: 1px solid var(–border);
+color: var(–muted);
+}
+.btn-ghost:hover { border-color: var(–muted); color: var(–text); }
+.btn-primary {
+background: linear-gradient(135deg, var(–accent1), var(–accent2));
+color: var(–bg);
+font-weight: 600;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(94,231,223,0.3); }
+.btn-primary:disabled { opacity: 0.4; transform: none; box-shadow: none; cursor: default; }
+
+/* — Results — */
+#results-section { display: none; animation: fadeUp 0.7s ease both; }
+
+.result-card {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 24px;
+padding: 50px 44px;
+text-align: center;
+}
+.score-ring {
+width: 140px; height: 140px;
+margin: 0 auto 32px;
+position: relative;
+}
+.score-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(–surface); stroke-width: 8; }
+.ring-fill {
+fill: none;
+stroke-width: 8;
+stroke-linecap: round;
+stroke: url(#ringGrad);
+stroke-dasharray: 345;
+stroke-dashoffset: 345;
+transition: stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1) 0.3s;
+}
+.score-num {
+position: absolute;
+inset: 0;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+}
+.score-big {
+font-family: ‘Playfair Display’, serif;
+font-size: 2.4rem;
+background: linear-gradient(135deg, var(–accent1), var(–accent2));
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+background-clip: text;
+line-height: 1;
+}
+.score-out { font-size: 0.75rem; color: var(–muted); margin-top: 2px; }
+
+.result-level {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.9rem;
+margin-bottom: 14px;
+color: var(–accent3);
+}
+.result-desc {
+color: var(–muted);
+line-height: 1.75;
+font-size: 0.95rem;
+max-width: 480px;
+margin: 0 auto 32px;
+}
+.result-tips {
+background: rgba(94,231,223,0.04);
+border: 1px solid var(–border);
+border-radius: 14px;
+padding: 24px 28px;
+text-align: left;
+margin-bottom: 32px;
+}
+.result-tips h3 {
+font-size: 0.78rem;
+letter-spacing: 0.25em;
+text-transform: uppercase;
+color: var(–accent1);
+margin-bottom: 14px;
+font-weight: 500;
+}
+.result-tips ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.result-tips li {
+padding-left: 22px;
+position: relative;
+color: var(–muted);
+font-size: 0.9rem;
+line-height: 1.6;
+}
+.result-tips li::before {
+content: ‘→’;
+position: absolute;
+left: 0;
+color: var(–accent1);
+font-size: 0.85rem;
+}
+
+.btn-restart {
+background: transparent;
+border: 1px solid var(–border);
+color: var(–muted);
+padding: 13px 28px;
+border-radius: 100px;
+cursor: pointer;
+font-family: ‘DM Sans’, sans-serif;
+font-size: 0.9rem;
+transition: all 0.2s;
+}
+.btn-restart:hover { color: var(–text); border-color: var(–accent2); }
+
+/* — Footer — */
+footer {
+text-align: center;
+padding: 40px 0 20px;
+color: var(–muted);
+font-size: 0.8rem;
+letter-spacing: 0.04em;
+}
+
+/* — Animations — */
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(22px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 560px) {
+.intro-card, .question-card, .result-card { padding: 28px 24px; }
+.q-text { font-size: 1.1rem; }
+}
+</style>
+
+</head>
+<body>
+
+<div class="bg-canvas">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<div class="container">
+
+  <header>
+    <p class="eyebrow">Positive Psychology</p>
+    <h1>Are You in the Flow?</h1>
+    <p class="hero-sub">Discover how deeply you experience Csikszentmihalyi's state of optimal engagement — that effortless zone where time disappears and performance peaks.</p>
+  </header>
+
+  <div class="intro-card">
+    <h2>What is Flow?</h2>
+    <p>Psychologist Mihaly Csikszentmihalyi described <em>flow</em> as a state of complete absorption in a challenging activity. It's characterized by a merging of action and awareness, loss of self-consciousness, and an intrinsic sense of reward. Athletes call it "the zone." Artists call it "the muse." It's one of the most powerful sources of well-being known to psychology.</p>
+    <div class="pillars">
+      <span class="pill">Total Absorption</span>
+      <span class="pill">Clear Goals</span>
+      <span class="pill">Timelessness</span>
+      <span class="pill">Intrinsic Reward</span>
+      <span class="pill">Skill–Challenge Balance</span>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+
+  <section id="quiz-section">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+
+```
+<!-- Q1 -->
+<div class="question-card active" data-q="0">
+  <p class="q-number">Question 1 of 10</p>
+  <p class="q-text">When you're doing something you love, how often do you completely lose track of time?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q0" value="1"><span class="radio-dot"></span>Rarely — I'm always aware of the clock</label>
+    <label class="option-label"><input type="radio" name="q0" value="2"><span class="radio-dot"></span>Sometimes — it happens occasionally</label>
+    <label class="option-label"><input type="radio" name="q0" value="3"><span class="radio-dot"></span>Often — hours slip by without noticing</label>
+    <label class="option-label"><input type="radio" name="q0" value="4"><span class="radio-dot"></span>Almost always — time becomes meaningless</label>
+  </div>
+</div>
+
+<!-- Q2 -->
+<div class="question-card" data-q="1">
+  <p class="q-number">Question 2 of 10</p>
+  <p class="q-text">How do you feel when tackling a task that perfectly matches your skill level?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q1" value="1"><span class="radio-dot"></span>Indifferent — it doesn't matter much</label>
+    <label class="option-label"><input type="radio" name="q1" value="2"><span class="radio-dot"></span>Mildly engaged</label>
+    <label class="option-label"><input type="radio" name="q1" value="3"><span class="radio-dot"></span>Energized and motivated</label>
+    <label class="option-label"><input type="radio" name="q1" value="4"><span class="radio-dot"></span>Completely alive — like everything clicks</label>
+  </div>
+</div>
+
+<!-- Q3 -->
+<div class="question-card" data-q="2">
+  <p class="q-number">Question 3 of 10</p>
+  <p class="q-text">During deep focus, how aware are you of your own thoughts and self-image?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q2" value="4"><span class="radio-dot"></span>Not at all — my self vanishes into the task</label>
+    <label class="option-label"><input type="radio" name="q2" value="3"><span class="radio-dot"></span>Barely — I'm mostly in the activity</label>
+    <label class="option-label"><input type="radio" name="q2" value="2"><span class="radio-dot"></span>Somewhat — I drift in and out</label>
+    <label class="option-label"><input type="radio" name="q2" value="1"><span class="radio-dot"></span>Very aware — I'm often in my own head</label>
+  </div>
+</div>
+
+<!-- Q4 -->
+<div class="question-card" data-q="3">
+  <p class="q-number">Question 4 of 10</p>
+  <p class="q-text">When working on a challenging project, do you find that your actions feel effortless and automatic?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q3" value="1"><span class="radio-dot"></span>No — every step feels labored</label>
+    <label class="option-label"><input type="radio" name="q3" value="2"><span class="radio-dot"></span>Occasionally — some moments flow</label>
+    <label class="option-label"><input type="radio" name="q3" value="3"><span class="radio-dot"></span>Frequently — I enter a rhythm</label>
+    <label class="option-label"><input type="radio" name="q3" value="4"><span class="radio-dot"></span>Yes — action and awareness merge seamlessly</label>
+  </div>
+</div>
+
+<!-- Q5 -->
+<div class="question-card" data-q="4">
+  <p class="q-number">Question 5 of 10</p>
+  <p class="q-text">How clear are your goals when you're in your most productive state?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q4" value="1"><span class="radio-dot"></span>Unclear — I often feel uncertain about what I'm doing</label>
+    <label class="option-label"><input type="radio" name="q4" value="2"><span class="radio-dot"></span>Somewhat clear</label>
+    <label class="option-label"><input type="radio" name="q4" value="3"><span class="radio-dot"></span>Clear — I know what I'm trying to achieve</label>
+    <label class="option-label"><input type="radio" name="q4" value="4"><span class="radio-dot"></span>Crystal clear — each step has immediate feedback</label>
+  </div>
+</div>
+
+<!-- Q6 -->
+<div class="question-card" data-q="5">
+  <p class="q-number">Question 6 of 10</p>
+  <p class="q-text">Do you engage in activities primarily for the joy of doing them, rather than external rewards?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q5" value="1"><span class="radio-dot"></span>No — I mainly do things for recognition or pay</label>
+    <label class="option-label"><input type="radio" name="q5" value="2"><span class="radio-dot"></span>Sometimes — it depends on the activity</label>
+    <label class="option-label"><input type="radio" name="q5" value="3"><span class="radio-dot"></span>Often — the process itself motivates me</label>
+    <label class="option-label"><input type="radio" name="q5" value="4"><span class="radio-dot"></span>Always — the experience IS the reward</label>
+  </div>
+</div>
+
+<!-- Q7 -->
+<div class="question-card" data-q="6">
+  <p class="q-number">Question 7 of 10</p>
+  <p class="q-text">When a task is too easy, how do you typically respond?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q6" value="1"><span class="radio-dot"></span>I'm relieved — easy tasks are comfortable</label>
+    <label class="option-label"><input type="radio" name="q6" value="2"><span class="radio-dot"></span>Neutral — I complete it without much thought</label>
+    <label class="option-label"><input type="radio" name="q6" value="3"><span class="radio-dot"></span>Mildly bored — I look for more complexity</label>
+    <label class="option-label"><input type="radio" name="q6" value="4"><span class="radio-dot"></span>I raise the difficulty — boredom kills engagement for me</label>
+  </div>
+</div>
+
+<!-- Q8 -->
+<div class="question-card" data-q="7">
+  <p class="q-number">Question 8 of 10</p>
+  <p class="q-text">After a period of deep focus, how do you feel emotionally?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q7" value="1"><span class="radio-dot"></span>Drained and depleted</label>
+    <label class="option-label"><input type="radio" name="q7" value="2"><span class="radio-dot"></span>Neutral — just finished a task</label>
+    <label class="option-label"><input type="radio" name="q7" value="3"><span class="radio-dot"></span>Satisfied and accomplished</label>
+    <label class="option-label"><input type="radio" name="q7" value="4"><span class="radio-dot"></span>Deeply fulfilled — a sense of aliveness</label>
+  </div>
+</div>
+
+<!-- Q9 -->
+<div class="question-card" data-q="8">
+  <p class="q-number">Question 9 of 10</p>
+  <p class="q-text">How often do distractions pull you out of deep engagement during important work?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q8" value="4"><span class="radio-dot"></span>Rarely — I can block out the world</label>
+    <label class="option-label"><input type="radio" name="q8" value="3"><span class="radio-dot"></span>Sometimes — I re-enter focus fairly quickly</label>
+    <label class="option-label"><input type="radio" name="q8" value="2"><span class="radio-dot"></span>Often — it takes time to refocus</label>
+    <label class="option-label"><input type="radio" name="q8" value="1"><span class="radio-dot"></span>Constantly — I struggle to concentrate</label>
+  </div>
+</div>
+
+<!-- Q10 -->
+<div class="question-card" data-q="9">
+  <p class="q-number">Question 10 of 10</p>
+  <p class="q-text">How would you describe your relationship with challenge in your work or hobbies?</p>
+  <div class="options">
+    <label class="option-label"><input type="radio" name="q9" value="1"><span class="radio-dot"></span>I avoid challenges — they cause anxiety</label>
+    <label class="option-label"><input type="radio" name="q9" value="2"><span class="radio-dot"></span>I accept challenges reluctantly</label>
+    <label class="option-label"><input type="radio" name="q9" value="3"><span class="radio-dot"></span>I welcome challenges — they sharpen me</label>
+    <label class="option-label"><input type="radio" name="q9" value="4"><span class="radio-dot"></span>I seek challenges that stretch me just beyond comfort</label>
+  </div>
+</div>
+
+<div class="quiz-nav">
+  <button class="btn btn-ghost" id="prevBtn" onclick="navigate(-1)" style="display:none">← Back</button>
+  <button class="btn btn-primary" id="nextBtn" onclick="navigate(1)" disabled>Next →</button>
+</div>
+```
+
+  </section>
+
+  <!-- RESULTS -->
+
+  <section id="results-section">
+    <div class="result-card">
+      <div class="score-ring">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#5ee7df"/>
+              <stop offset="100%" stop-color="#b490f5"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="60" cy="60" r="55"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="55"/>
+        </svg>
+        <div class="score-num">
+          <span class="score-big" id="scoreDisplay">0</span>
+          <span class="score-out">/ 40</span>
+        </div>
+      </div>
+
+```
+  <p class="result-level" id="resultLevel"></p>
+  <p class="result-desc" id="resultDesc"></p>
+
+  <div class="result-tips" id="resultTips">
+    <h3>Your Path Forward</h3>
+    <ul id="tipsList"></ul>
+  </div>
+
+  <button class="btn-restart" onclick="restartQuiz()">↺ Retake the Quiz</button>
+</div>
+```
+
+  </section>
+
+  <footer>
+    <p>Based on the work of Mihaly Csikszentmihalyi · <em>Flow: The Psychology of Optimal Experience</em></p>
+  </footer>
+
+</div>
+
+<script>
+  let current = 0;
+  const total = 10;
+  const answers = new Array(total).fill(null);
+
+  const cards = document.querySelectorAll('.question-card');
+  const nextBtn = document.getElementById('nextBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const progressBar = document.getElementById('progressBar');
+
+  // Option selection
+  document.querySelectorAll('.option-label').forEach(label => {
+    label.addEventListener('click', () => {
+      const radio = label.querySelector('input[type="radio"]');
+      const name = radio.name;
+      const qIndex = parseInt(name.replace('q', ''));
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+        r.closest('.option-label').classList.remove('selected');
+      });
+      label.classList.add('selected');
+      radio.checked = true;
+      answers[qIndex] = parseInt(radio.value);
+      nextBtn.disabled = false;
+    });
+  });
+
+  function navigate(dir) {
+    if (dir === 1 && answers[current] === null) return;
+
+    cards[current].classList.remove('active');
+    current += dir;
+
+    if (current >= total) {
+      showResults();
+      return;
+    }
+
+    cards[current].classList.add('active');
+
+    prevBtn.style.display = current > 0 ? 'inline-block' : 'none';
+    nextBtn.textContent = current === total - 1 ? 'See My Results ✦' : 'Next →';
+    nextBtn.disabled = answers[current] === null;
+
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const answered = answers.filter(a => a !== null).length;
+    progressBar.style.width = `${(answered / total) * 100}%`;
+  }
+
+  function showResults() {
+    const totalScore = answers.reduce((a, b) => a + (b || 0), 0);
+    const maxScore = 40;
+
+    document.getElementById('quiz-section').style.display = 'none';
+    const resultsEl = document.getElementById('results-section');
+    resultsEl.style.display = 'block';
+
+    // Animate score
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    let count = 0;
+    const interval = setInterval(() => {
+      count += 1;
+      scoreDisplay.textContent = count;
+      if (count >= totalScore) clearInterval(interval);
+    }, 50);
+
+    // Ring animation
+    const circumference = 345;
+    const offset = circumference - (totalScore / maxScore) * circumference;
+    setTimeout(() => {
+      document.getElementById('ringFill').style.strokeDashoffset = offset;
+    }, 100);
+
+    const levels = [
+      {
+        min: 10, max: 19,
+        level: "Flow Seeker",
+        desc: "You're at the beginning of your flow journey. You may experience moments of engagement, but deep immersion is still rare. The good news: flow is a skill you can cultivate deliberately.",
+        tips: [
+          "Identify one activity that naturally engages you — start there",
+          "Eliminate digital distractions for focused 25-minute blocks",
+          "Set small, clear goals before each session to create direction",
+          "Notice what activities make you lose track of time and do more of them"
+        ]
+      },
+      {
+        min: 20, max: 27,
+        level: "Flow Apprentice",
+        desc: "You touch the edges of flow regularly. You understand what deep engagement feels like, but it's not yet reliable. With intentional practice, you can enter flow states far more consistently.",
+        tips: [
+          "Increase challenge slightly — if tasks feel routine, raise the bar",
+          "Create a ritual before focused work to signal your brain it's 'flow time'",
+          "Track when you feel most absorbed and protect those windows",
+          "Practice single-tasking: one task, zero switching"
+        ]
+      },
+      {
+        min: 28, max: 34,
+        level: "Flow Practitioner",
+        desc: "Flow is a familiar companion for you. You access deep states of engagement often and understand the conditions that support them. Your intrinsic motivation is strong and self-consciousness rarely disrupts you.",
+        tips: [
+          "Experiment with longer uninterrupted blocks — 90+ minutes",
+          "Teach others what you know — articulating flow deepens your mastery",
+          "Introduce novelty and increasing complexity to sustain challenge",
+          "Explore how to bring flow into more areas of your daily life"
+        ]
+      },
+      {
+        min: 35, max: 40,
+        level: "Flow Master",
+        desc: "You live in the zone. Flow is not occasional for you — it's a natural mode of engagement. You've mastered the art of matching challenge to skill, sustaining presence, and finding intrinsic reward in effort itself. Csikszentmihalyi would be delighted.",
+        tips: [
+          "Mentor others — your experience with flow is rare and valuable",
+          "Explore how to design environments that invite flow for those around you",
+          "Push further into creative or physical domains you haven't explored",
+          "Reflect on how flow contributes to your deepest sense of meaning"
+        ]
+      }
+    ];
+
+    const level = levels.find(l => totalScore >= l.min && totalScore <= l.max) || levels[0];
+    document.getElementById('resultLevel').textContent = level.level;
+    document.getElementById('resultDesc').textContent = level.desc;
+
+    const tipsList = document.getElementById('tipsList');
+    tipsList.innerHTML = level.tips.map(t => `<li>${t}</li>`).join('');
+  }
+
+  function restartQuiz() {
+    current = 0;
+    answers.fill(null);
+
+    cards.forEach(c => c.classList.remove('active'));
+    cards[0].classList.add('active');
+
+    document.querySelectorAll('.option-label').forEach(l => {
+      l.classList.remove('selected');
+      l.querySelector('input').checked = false;
+    });
+
+    nextBtn.textContent = 'Next →';
+    nextBtn.disabled = true;
+    prevBtn.style.display = 'none';
+    progressBar.style.width = '0%';
+
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('quiz-section').style.display = 'block';
+    document.getElementById('ringFill').style.strokeDashoffset = 345;
+  }
+
+  updateProgress();
+</script>
+
+</body>
+</html>
